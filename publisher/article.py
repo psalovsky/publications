@@ -5,6 +5,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ARTICLES = ROOT / "articles"
 NETWORKS = ("x", "instagram", "linkedin")
+HOMES = ("site", "findaivalue")  # where the canonical copy of an article lives
+VIBE_BASE = "https://psalovsky.github.io/vibe_science/articles/"
+FAV_BASE = "https://findaivalue.com/insights/"
 SECTION = re.compile(r"^## Post: (X|Instagram|LinkedIn)\s*$", re.M)
 SLUG = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$")
 URL = re.compile(r"https?://\S+")
@@ -33,7 +36,17 @@ class Article:
 
     @property
     def channels(self):
-        return [c for c in self.meta.get("channels", []) if c in ("site",) + NETWORKS]
+        return [c for c in self.meta.get("channels", []) if c in HOMES + NETWORKS]
+
+    @property
+    def home(self):
+        """Canonical copy: 'home' from front matter, else Vibe Science if it is a channel."""
+        if self.meta.get("home"):
+            return self.meta["home"]
+        return "site" if "site" in self.channels or "findaivalue" not in self.channels else "findaivalue"
+
+    def url_on(self, home):
+        return (FAV_BASE if home == "findaivalue" else VIBE_BASE) + self.slug + ("" if home == "findaivalue" else "/")
 
     def image_path(self):
         name = self.meta.get("image")
@@ -43,8 +56,8 @@ class Article:
         return self.posts[network].replace("{url}", url)
 
     def public_url(self):
-        from vibe_site import article_url  # the URL the posts will really carry
-        return article_url(self.slug)
+        """The URL posts carry and search engines treat as canonical."""
+        return self.url_on(self.home)
 
     def validate(self):
         errors = []
@@ -55,6 +68,8 @@ class Article:
                 errors.append(f"front matter needs '{key}'")
         if self.meta.get("date") and not self.slug.startswith(self.meta["date"]):
             errors.append("date must match the folder name")
+        if self.home not in HOMES or self.home not in self.channels:
+            errors.append("home must be 'site' or 'findaivalue' and listed in channels")
         if self.status not in ("draft", "approved"):
             errors.append("status must be draft or approved")
         if not self.body.lstrip().startswith("# "):

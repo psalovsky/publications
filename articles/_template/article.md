@@ -4,8 +4,9 @@ date: YYYY-MM-DD           # must match the folder name: articles/YYYY-MM-DD-slu
 summary: One or two sentences for the lead, search results and link previews.
 topic: Research note       # shown above the title
 evidence: Hypothesis; no experiment yet   # optional: honest evidence status
-status: draft              # draft -> approved (approved + merge to main = publish)
-channels: [site, x, instagram, linkedin]
+status: draft              # draft -> approved; after merge the next daily run publishes it
+channels: [site, findaivalue, x, instagram, linkedin]   # drop what you do not want
+home: site                 # canonical copy and the link in posts: site (Vibe Science) or findaivalue
 image: cover.jpg           # jpg/png next to this file; required for Instagram
 image_alt: What the picture shows
 ---

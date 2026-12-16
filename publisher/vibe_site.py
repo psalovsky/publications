@@ -9,6 +9,7 @@ from pathlib import Path
 import markdown
 
 BASE = "https://psalovsky.github.io/vibe_science/"
+FAV = "https://findaivalue.com/insights/"
 SECTION = "articles"
 
 
@@ -70,13 +71,15 @@ def render_article(article, docs):
                f'<p class="lead">{html.escape(meta["summary"])}</p>{figure}\n{text_html}\n'
                f'<div class="actions"><a class="button outline" href="../">All articles</a></div>')
     url = article_url(article.slug)
-    (out / "index.html").write_text(page(title, meta["summary"], url, 2, content, image_url), encoding="utf-8")
+    canonical = article.public_url()  # may point to FindAIValue when that is the home copy
+    (out / "index.html").write_text(page(title, meta["summary"], canonical, 2, content, image_url), encoding="utf-8")
     (out / "meta.json").write_text(json.dumps({
         "slug": article.slug, "title": title, "date": meta["date"], "summary": meta["summary"],
         "topic": meta.get("topic", "Article"), "image": image.name if image is not None else None,
     }, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     render_index(docs)
-    add_to_sitemap(docs, url)
+    if canonical == url:  # a copy whose home is elsewhere stays out of the sitemap
+        add_to_sitemap(docs, url)
     add_to_sitemap(docs, BASE + SECTION + "/")
     return url, image_url
 

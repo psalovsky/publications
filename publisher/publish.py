@@ -1,8 +1,10 @@
 """Publish approved articles: Vibe Science site first, then X, Instagram and LinkedIn via Buffer.
 
+Pull model: this script runs inside psalovsky/vibe_science (daily or on a manual run),
+with that repository's own BUFFER_API_KEY and GITHUB_TOKEN; publications holds no secrets.
 Safe by default: nothing is sent unless the matching repository variable is "true" and
-the run is not a dry run. Every step is recorded in published.json (the ledger); a
-"pending" record is never retried automatically.
+the run is not a dry run. Every step is recorded in the ledger (LEDGER_PATH, kept in
+vibe_science); a "pending" record is never retried automatically.
 """
 import json
 import os
@@ -19,9 +21,9 @@ import buffer  # noqa: E402
 import vibe_site as site_render  # noqa: E402
 from article import ARTICLES, NETWORKS, ROOT, Article, all_articles  # noqa: E402
 
-REPO = "psalovsky/publications"
+RUNNER = "psalovsky/vibe_science"  # the only repository allowed to publish
 OWNER = "psalovsky"
-LEDGER = ROOT / "published.json"
+LEDGER = Path(os.environ.get("LEDGER_PATH") or ROOT / "published.json")
 FLAGS = {"site": "SITE_PUBLISH_ENABLED", "x": "X_AUTOPUBLISH_ENABLED",
          "instagram": "INSTAGRAM_AUTOPUBLISH_ENABLED", "linkedin": "LINKEDIN_AUTOPUBLISH_ENABLED"}
 
@@ -38,10 +40,11 @@ def save_ledger(ledger, message):
     LEDGER.write_text(json.dumps(ledger, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     if os.environ.get("GITHUB_ACTIONS") != "true":
         return
-    git(ROOT, "add", "published.json")
-    if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode:
-        git(ROOT, "commit", "-m", message)
-        push_main(ROOT)
+    repo = LEDGER.parent
+    git(repo, "add", LEDGER.name)
+    if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=repo).returncode:
+        git(repo, "commit", "-m", message)
+        push_main(repo)
 
 
 def push_main(cwd, tries=4):
@@ -81,6 +84,14 @@ def wait_live(urls, minutes=12):
             time.sleep(20)
     if pending:
         raise RuntimeError("The site did not serve these URLs in time: " + ", ".join(pending))
+
+
+def is_live(url):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=20) as r:
+            return r.status == 200
+    except Exception:
+        return False
 
 
 def select(event_name, slug):
@@ -165,7 +176,8 @@ def main():
     if event_name == "pull_request":
         dry = True  # read-only validation is open to any contributor
     elif os.environ.get("GITHUB_ACTIONS") == "true":
-        if os.environ.get("GITHUB_REPOSITORY") != REPO or os.environ.get("GITHUB_ACTOR") != OWNER:
+        manual_ok = event_name != "workflow_dispatch" or os.environ.get("GITHUB_ACTOR") == OWNER
+        if os.environ.get("GITHUB_REPOSITORY") != RUNNER or not manual_ok:
             print("Not an authorized publication run.")
             return
     only = [c.strip() for c in os.environ.get("ONLY_CHANNELS", "").split(",") if c.strip()]
@@ -188,12 +200,20 @@ def main():
         url, image = publish_site(article, entry, dry, os.environ.get("SITE_DIR"), "site" in channels)
         if "site" in entry:
             save_ledger(ledger, f"Record site publication of {article.slug}")
-        live = entry.get("site", {}).get("status") == "published"
+        if article.home == "findaivalue":
+            # FindAIValue pulls the article itself; posts wait until that page answers.
+            url = article.public_url()
+            if "site" not in channels or not image:
+                name = article.meta.get("image")
+                image = f"{site_render.FAV}{article.slug}/{site_render.quote(name)}" if name else None
+            live = dry or is_live(url)
+        else:
+            live = entry.get("site", {}).get("status") == "published"
         for network in NETWORKS:
             if network not in channels:
                 continue
             if not live and not dry and enabled(network):
-                print(f"[{network}] waiting: the article is not on the site yet.")
+                print(f"[{network}] waiting: {url} is not live yet.")
                 continue
             publish_social(article, network, entry, ledger, url, image, dry)
         if not entry:

@@ -69,29 +69,36 @@ Buffer выбран бесплатный: до 3 каналов, до 10 пос�
 - LinkedIn и Instagram: workflow добавлены 2026-12-07, канал проверяется по ID. Есть пакет запуска (`issue_number = -1`).
 - 2026-12-13/15: на сайт добавлены страница Talaris и копия журнала: https://psalovsky.github.io/vibe_science/research/talaris-journal/. Посты о Talaris не сделаны.
 
-## Новый порядок: публикация из этого репозитория
+## Новый порядок: статьи пишем здесь, площадки забирают их сами (pull)
+
+В этом репозитории нет секретов и нет публикующих workflow. Каждая площадка раз в день забирает одобренные статьи своими силами:
+
+| Площадка | Где workflow | Когда | Что делает |
+|---|---|---|---|
+| FindAIValue (`findaivalue.com/insights/`) | `WorkLeverage/.github/workflows/sync-insights.yml` | ежедневно 07:17 UTC + кнопка Run workflow | копирует статьи с каналом `findaivalue` в `apps/web/content/insights/` и картинки в `apps/web/public/insights/`, коммитит в `main`; Railway деплоит сайт |
+| Vibe Science (сайт + X, Instagram, LinkedIn) | `vibe_science/.github/workflows/sync-publications.yml` | ежедневно 07:41 UTC + кнопка Run workflow | собирает `docs/articles/<slug>/`, коммитит в `main` (GitHub Pages), затем ставит посты в Buffer на ближайший свободный день в 10:00 по Стокгольму |
+
+Обе площадки используют только свои права: `GITHUB_TOKEN` своего репозитория и уже существующий `BUFFER_API_KEY` в `vibe_science`. Код публикации берётся из `main` этого репозитория, поэтому в `main` сюда может писать только владелец.
 
 1. Создать папку `articles/YYYY-MM-DD-slug/` по образцу `articles/_template/`: `article.md` и обложку. Писать на английском.
-2. Открыть PR. Workflow `Check articles` проверит формат и длину постов и покажет превью, ничего не отправляя.
-3. Поставить `status: approved` и слить PR в `main`. Workflow `Publish articles` сделает так:
-   - **сайт:** соберёт страницу `https://psalovsky.github.io/vibe_science/articles/<slug>/`, обновит список `/articles/` и `sitemap.xml`, отправит коммит в `vibe_science` и подождёт, пока страница откроется;
-   - **X, Instagram, LinkedIn:** поставит посты в Buffer на ближайший свободный день в 10:00 по Стокгольму. `{url}` в тексте заменяется ссылкой на статью, картинка берётся с сайта.
-4. Каждый шаг записывается в `published.json`. Повторный запуск не дублирует посты. Запись `pending` сама не повторяется: сначала сверить очередь в Buffer.
+2. Открыть PR. Workflow `Check articles` проверит формат и длину постов (с настоящей ссылкой) и покажет превью, ничего не отправляя. Черновики тоже проверяются.
+3. Поставить `status: approved` и слить PR в `main`. Ближайший ежедневный запуск опубликует статью. Чтобы не ждать, запустить вручную: сначала FindAIValue (Actions → Sync insights → Run workflow), затем Vibe Science (Actions → Publish articles from psalovsky/publications → Run workflow, снять `dry_run`).
+4. Поля статьи:
+   - `channels` — где публиковать: `site` (Vibe Science), `findaivalue`, `x`, `instagram`, `linkedin`;
+   - `home` — основная копия: `site` или `findaivalue`. На неё указывают `rel=canonical` второй копии и ссылка `{url}` в постах. Посты ждут, пока основная копия откроется.
+5. Журнал публикаций Vibe Science и соцсетей — `social/publications-ledger.json` в `vibe_science`. Повторный запуск не дублирует посты. Запись `pending` сама не повторяется: сначала сверить очередь в Buffer.
+6. Снять статью с FindAIValue: вернуть `status: draft` или убрать `findaivalue` из `channels`; следующая синхронизация удалит её папку (только папки, созданные синхронизацией). С сайта Vibe Science и из соцсетей статья сама не удаляется.
 
-Вручную: Actions → Publish articles → Run workflow (`slug`, `dry_run`, `only_channels`).
+### Переключатели в `vibe_science` (Settings → Secrets and variables → Actions → Variables)
 
-### Что нужно настроить владельцу в `psalovsky/publications` (Settings → Secrets and variables → Actions)
+| Имя | Что это |
+|---|---|
+| `SITE_PUBLISH_ENABLED` | `true` — публиковать статьи на сайт Vibe Science (новая переменная) |
+| `X_AUTOPUBLISH_ENABLED`, `INSTAGRAM_AUTOPUBLISH_ENABLED`, `LINKEDIN_AUTOPUBLISH_ENABLED` | уже есть; `true` — отправлять в соответствующую сеть |
 
-| Имя | Тип | Что это |
-|---|---|---|
-| `BUFFER_API_KEY` | secret | тот же ключ Buffer, что в `vibe_science` (на бесплатном тарифе ключ один) |
-| `VIBE_SCIENCE_TOKEN` | secret | fine-grained token GitHub: только репозиторий `vibe_science`, Contents: Read and write |
-| `SITE_PUBLISH_ENABLED` | variable | `true` — публиковать на сайт |
-| `X_AUTOPUBLISH_ENABLED`, `INSTAGRAM_AUTOPUBLISH_ENABLED`, `LINKEDIN_AUTOPUBLISH_ENABLED` | variable | `true` — отправлять в соответствующую сеть |
+Пока переменная не `true`, канал работает в режиме превью. Для FindAIValue переключателя нет: одобренная статья с каналом `findaivalue` публикуется.
 
-Пока переменная не `true`, канал работает в режиме превью.
-
-**Старые workflow в `vibe_science` пока работают:** новый issue от psalovsky по-прежнему ставит пост в X. Чтобы не было дублей, анонсы статей идут только отсюда, а issue в `vibe_science` остаются для обсуждения исследований.
+**Старые workflow в `vibe_science` пока работают:** новый issue от psalovsky по-прежнему ставит пост в X. Чтобы не было дублей, анонсы статей идут только через статьи, а issue в `vibe_science` остаются для обсуждения исследований.
 
 ## Копия кода
 
