@@ -1,21 +1,28 @@
 ---
-title: ""
-date: YYYY-MM-DD
-status: draft        # draft | approved | published
-channels: [x, instagram, linkedin]
-image: cover.jpg     # обязательно для Instagram
-links: []
+title: Article title in English
+date: YYYY-MM-DD           # must match the folder name: articles/YYYY-MM-DD-slug/
+summary: One or two sentences for the lead, search results and link previews.
+topic: Research note       # shown above the title
+evidence: Hypothesis; no experiment yet   # optional: honest evidence status
+status: draft              # draft -> approved (approved + merge to main = publish)
+channels: [site, x, instagram, linkedin]
+image: cover.jpg           # jpg/png next to this file; required for Instagram
+image_alt: What the picture shows
 ---
 
-# Title
+# Article title in English
 
-Текст статьи.
+Article text in Markdown. Images placed next to this file can be used: ![alt](figure.png)
 
 ## Post: X
-(до 280 символов, ссылка в конце)
+Up to 280 characters; every link counts as 23. {url}
 
 ## Post: Instagram
-(без ссылки, «link in bio», #VibeScience #OpenScience #Research)
+No links here (they are not clickable). Read the full article via the link in bio.
+
+#VibeScience #OpenScience #Research
 
 ## Post: LinkedIn
-(развёрнутый текст, ссылка)
+A longer text for LinkedIn, up to 3,000 characters.
+
+Read the article: {url}

@@ -1,0 +1,50 @@
+name: Publish articles
+on:
+  push:
+    branches: [main]
+    paths: ['articles/**']
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "Article folder, e.g. 2026-12-20-my-topic (empty = all approved)"
+        required: false
+        type: string
+      dry_run:
+        description: "Preview only"
+        type: boolean
+        default: true
+      only_channels:
+        description: "Optional: comma list of site,x,instagram,linkedin"
+        required: false
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: vibe-publications
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'psalovsky/publications' && github.actor == 'psalovsky'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: vars.SITE_PUBLISH_ENABLED == 'true'
+        with:
+          repository: psalovsky/vibe_science
+          path: _site
+          token: ${{ secrets.VIBE_SCIENCE_TOKEN }}
+      - run: pip install markdown==3.7
+      - name: Publish
+        env:
+          SLUG: ${{ inputs.slug }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+          ONLY_CHANNELS: ${{ inputs.only_channels }}
+          SITE_DIR: ${{ github.workspace }}/_site
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          SITE_PUBLISH_ENABLED: ${{ vars.SITE_PUBLISH_ENABLED }}
+          X_AUTOPUBLISH_ENABLED: ${{ vars.X_AUTOPUBLISH_ENABLED }}
+          INSTAGRAM_AUTOPUBLISH_ENABLED: ${{ vars.INSTAGRAM_AUTOPUBLISH_ENABLED }}
+          LINKEDIN_AUTOPUBLISH_ENABLED: ${{ vars.LINKEDIN_AUTOPUBLISH_ENABLED }}
+        run: python3 publisher/publish.py

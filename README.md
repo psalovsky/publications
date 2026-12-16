@@ -6,4 +6,7 @@
 - `PUBLISHING-SETUP.md` — аккаунты, каналы Buffer, секреты, триггеры и правила публикации.
 - `reference/vibe-science/` — копия workflow и скриптов публикации из `psalovsky/vibe_science`. Здесь не запускается.
 
-Публикация пока идёт через `vibe_science`. Перед публикацией показать тексты и картинки владельцу.
+- `publisher/` — код публикации: сайт Vibe Science, затем X, Instagram и LinkedIn через Buffer.
+- `published.json` — журнал, что и куда уже отправлено (пишет workflow).
+
+Как публиковать, см. `PUBLISHING-SETUP.md` → «Новый порядок». Перед публикацией показать тексты и картинки владельцу.

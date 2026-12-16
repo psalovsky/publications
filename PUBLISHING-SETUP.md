@@ -69,6 +69,30 @@ Buffer выбран бесплатный: до 3 каналов, до 10 пос�
 - LinkedIn и Instagram: workflow добавлены 2026-12-07, канал проверяется по ID. Есть пакет запуска (`issue_number = -1`).
 - 2026-12-13/15: на сайт добавлены страница Talaris и копия журнала: https://psalovsky.github.io/vibe_science/research/talaris-journal/. Посты о Talaris не сделаны.
 
+## Новый порядок: публикация из этого репозитория
+
+1. Создать папку `articles/YYYY-MM-DD-slug/` по образцу `articles/_template/`: `article.md` и обложку. Писать на английском.
+2. Открыть PR. Workflow `Check articles` проверит формат и длину постов и покажет превью, ничего не отправляя.
+3. Поставить `status: approved` и слить PR в `main`. Workflow `Publish articles` сделает так:
+   - **сайт:** соберёт страницу `https://psalovsky.github.io/vibe_science/articles/<slug>/`, обновит список `/articles/` и `sitemap.xml`, отправит коммит в `vibe_science` и подождёт, пока страница откроется;
+   - **X, Instagram, LinkedIn:** поставит посты в Buffer на ближайший свободный день в 10:00 по Стокгольму. `{url}` в тексте заменяется ссылкой на статью, картинка берётся с сайта.
+4. Каждый шаг записывается в `published.json`. Повторный запуск не дублирует посты. Запись `pending` сама не повторяется: сначала сверить очередь в Buffer.
+
+Вручную: Actions → Publish articles → Run workflow (`slug`, `dry_run`, `only_channels`).
+
+### Что нужно настроить владельцу в `psalovsky/publications` (Settings → Secrets and variables → Actions)
+
+| Имя | Тип | Что это |
+|---|---|---|
+| `BUFFER_API_KEY` | secret | тот же ключ Buffer, что в `vibe_science` (на бесплатном тарифе ключ один) |
+| `VIBE_SCIENCE_TOKEN` | secret | fine-grained token GitHub: только репозиторий `vibe_science`, Contents: Read and write |
+| `SITE_PUBLISH_ENABLED` | variable | `true` — публиковать на сайт |
+| `X_AUTOPUBLISH_ENABLED`, `INSTAGRAM_AUTOPUBLISH_ENABLED`, `LINKEDIN_AUTOPUBLISH_ENABLED` | variable | `true` — отправлять в соответствующую сеть |
+
+Пока переменная не `true`, канал работает в режиме превью.
+
+**Старые workflow в `vibe_science` пока работают:** новый issue от psalovsky по-прежнему ставит пост в X. Чтобы не было дублей, анонсы статей идут только отсюда, а issue в `vibe_science` остаются для обсуждения исследований.
+
 ## Копия кода
 
 Workflow, скрипты и файлы `social/` скопированы в `reference/vibe-science/` как образец.
