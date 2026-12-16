@@ -33,7 +33,7 @@ Buffer выбран бесплатный: до 3 каналов, до 10 пос�
 | Instagram | `publish-instagram.yml` | метка `share-on-instagram` | `issue_number` (-1 = серия запуска, 0 = манифест), `dry_run` |
 | LinkedIn | `publish-linkedin.yml` | метка `share-on-linkedin` | `issue_number` (0 = вводный пост), `dry_run` |
 
-Служебные workflow: `verify-buffer.yml` (проверка канала X, только чтение), `finish-x-launch.yml` (разовая очередь запуска #2–8), `refresh-x-visuals.yml` (замена картинок в постах из очереди).
+Служебные workflow: `verify-buffer.yml` (проверка канала X, только чтение), `finish-x-launch.yml` (разовая очередь запуска #2–8), `refresh-x-visuals.yml`. Последний был разовой операцией миграции: он меняет картинки в постах из очереди, но при этом **ставит новые посты взамен #0 и #1**, не сверяясь с `x-external-publications.json`. Он запускается и сам, при изменении `social/x-visual-assets.json`. Повторно запускать только после проверки, что старые посты удалены.
 
 ### Секреты и переменные (Settings → Secrets and variables → Actions)
 
@@ -45,7 +45,7 @@ Buffer выбран бесплатный: до 3 каналов, до 10 пос�
 | `INSTAGRAM_AUTOPUBLISH_ENABLED` | variable | `true` включает отправку в Instagram по метке |
 | `LINKEDIN_AUTOPUBLISH_ENABLED` | variable | `true` включает отправку в LinkedIn по метке |
 
-Если переменная не задана, workflow работает как dry run: показывает превью и ничего не отправляет.
+Если переменная не задана, публикация по метке или новому issue работает как dry run: показывает превью и ничего не отправляет. **Исключение в `vibe_science`:** ручной запуск Instagram и LinkedIn с `dry_run: false` отправляет пост, даже если `*_AUTOPUBLISH_ENABLED` не задана. Переменная там блокирует только публикацию по метке. В новом конвейере этого репозитория отправка всегда требует и `dry_run: false`, и переменную `true`.
 
 ### Особенности сетей
 
