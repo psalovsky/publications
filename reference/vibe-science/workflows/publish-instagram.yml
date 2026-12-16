@@ -1,0 +1,37 @@
+name: Queue Vibe Science posts on Instagram
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "Use -1 for the launch series, 0 for the manifesto, or an issue number"
+        required: true
+        type: number
+      dry_run:
+        description: "Preview only; uncheck to enqueue when enabled"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  issues: write
+jobs:
+  queue:
+    if: >-
+      github.repository == 'psalovsky/vibe_science' && github.actor == 'psalovsky' &&
+      (github.event_name == 'workflow_dispatch' || github.event.label.name == 'share-on-instagram')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: vibe-instagram-channel
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate and queue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          INSTAGRAM_AUTOPUBLISH_ENABLED: ${{ vars.INSTAGRAM_AUTOPUBLISH_ENABLED }}
+        run: python3 scripts/queue_instagram.py

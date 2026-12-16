@@ -1,0 +1,26 @@
+name: Verify Buffer connection
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/verify-buffer.yml'
+      - 'scripts/buffer_channel.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'psalovsky/vibe_science' && github.ref == 'refs/heads/main' && github.actor == 'psalovsky'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check Python syntax
+        run: python3 -m py_compile scripts/buffer_channel.py scripts/queue_x.py
+      - name: Verify intended X channel (read only)
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_X_CHANNEL_ID: ${{ vars.BUFFER_X_CHANNEL_ID }}
+        run: python3 scripts/buffer_channel.py
