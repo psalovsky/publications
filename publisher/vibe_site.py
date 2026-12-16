@@ -3,6 +3,7 @@ import html
 import json
 import re
 import shutil
+from urllib.parse import quote
 from pathlib import Path
 
 import markdown
@@ -57,9 +58,9 @@ def render_article(article, docs):
     image = article.image_path()
     if image is not None:
         shutil.copy2(image, out / image.name)
-        image_url = article_url(article.slug) + image.name
+        image_url = article_url(article.slug) + quote(image.name)
         alt = html.escape(meta.get("image_alt", title))
-        figure = f'<p><img src="{image.name}" alt="{alt}" style="width:100%;height:auto;border-radius:9px;border:1px solid var(--line)"></p>'
+        figure = f'<p><img src="{quote(image.name)}" alt="{alt}" style="width:100%;height:auto;border-radius:9px;border:1px solid var(--line)"></p>'
     for extra in article.folder.iterdir():  # other images referenced from the text
         if extra.suffix.lower() in (".png", ".jpg", ".jpeg", ".svg", ".gif", ".webp") and extra != image:
             shutil.copy2(extra, out / extra.name)

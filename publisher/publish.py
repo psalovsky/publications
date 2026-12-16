@@ -77,13 +77,21 @@ def select(event_name, slug):
         if not (folder / "article.md").is_file():
             raise SystemExit(f"No article {slug}")
         return [Article(folder)]
+    if event_name == "pull_request":  # PR check: validate drafts too, nothing is sent
+        return all_articles()
     return [a for a in all_articles() if a.status == "approved"]
 
 
-def publish_site(article, entry, dry, site_dir):
+def publish_site(article, entry, dry, site_dir, wanted):
     record = entry.get("site")
     if record and record.get("status") == "published":
         return record["url"], record.get("image")
+    if not wanted:
+        # Social-only run: never write the site; posts wait until the article is on it.
+        with tempfile.TemporaryDirectory() as tmp:
+            url, image = site_render.render_article(article, tmp)
+        print(f"[site] skipped (not in channels); links would point to {url}")
+        return url, image
     if dry or not enabled("site"):
         with tempfile.TemporaryDirectory() as tmp:
             url, image = site_render.render_article(article, tmp)
@@ -140,12 +148,14 @@ def publish_social(article, network, entry, ledger, url, image, dry):
 
 def main():
     event_name = os.environ.get("GITHUB_EVENT_NAME", "local")
-    if os.environ.get("GITHUB_ACTIONS") == "true":
+    slug = os.environ.get("SLUG", "").strip()
+    dry = os.environ.get("DRY_RUN", "true").lower() != "false"
+    if event_name == "pull_request":
+        dry = True  # read-only validation is open to any contributor
+    elif os.environ.get("GITHUB_ACTIONS") == "true":
         if os.environ.get("GITHUB_REPOSITORY") != REPO or os.environ.get("GITHUB_ACTOR") != OWNER:
             print("Not an authorized publication run.")
             return
-    slug = os.environ.get("SLUG", "").strip()
-    dry = os.environ.get("DRY_RUN", "true").lower() != "false"
     only = [c.strip() for c in os.environ.get("ONLY_CHANNELS", "").split(",") if c.strip()]
     articles = select(event_name, slug)
     failed = False
@@ -163,7 +173,7 @@ def main():
         channels = [c for c in article.channels if not only or c in only]
         print(f"== {article.slug} ({article.status}) → {', '.join(channels)}")
         entry = ledger.setdefault(article.slug, {})
-        url, image = publish_site(article, entry, dry, os.environ.get("SITE_DIR"))
+        url, image = publish_site(article, entry, dry, os.environ.get("SITE_DIR"), "site" in channels)
         if "site" in entry:
             save_ledger(ledger, f"Record site publication of {article.slug}")
         live = entry.get("site", {}).get("status") == "published"

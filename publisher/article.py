@@ -42,6 +42,10 @@ class Article:
     def post_text(self, network, url):
         return self.posts[network].replace("{url}", url)
 
+    def public_url(self):
+        from vibe_site import article_url  # the URL the posts will really carry
+        return article_url(self.slug)
+
     def validate(self):
         errors = []
         if not SLUG.match(self.slug):
@@ -64,7 +68,7 @@ class Article:
             if net not in self.posts:
                 errors.append(f"channel '{net}' needs a '## Post: ...' section")
                 continue
-            text = self.post_text(net, "https://example.org/" + "x" * 60)
+            text = self.post_text(net, self.public_url())
             if net == "x" and x_weight(text) > 280:
                 errors.append(f"X post is {x_weight(text)} of 280 characters")
             if net == "instagram":
