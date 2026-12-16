@@ -41,7 +41,19 @@ def save_ledger(ledger, message):
     git(ROOT, "add", "published.json")
     if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode:
         git(ROOT, "commit", "-m", message)
-        git(ROOT, "push", "origin", "HEAD:main")
+        push_main(ROOT)
+
+
+def push_main(cwd, tries=4):
+    """Push to main; if main moved (an article PR merged meanwhile), rebase and retry. Never force."""
+    for attempt in range(tries):
+        if subprocess.run(["git", "push", "origin", "HEAD:main"], cwd=cwd).returncode == 0:
+            return
+        if attempt == tries - 1:
+            break
+        time.sleep(3 * (attempt + 1))
+        git(cwd, "pull", "--rebase", "origin", "main")
+    raise RuntimeError("Could not push to main after retries.")
 
 
 def git(cwd, *args):
@@ -104,7 +116,7 @@ def publish_site(article, entry, dry, site_dir, wanted):
     git(site_dir, "add", "docs")
     if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=site_dir).returncode:
         git(site_dir, "commit", "-m", f"Publish article: {article.meta['title']}")
-        git(site_dir, "push", "origin", "HEAD:main")
+        push_main(site_dir)
     wait_live([url, image])
     entry["site"] = {"status": "published", "url": url, "image": image, "at": now()}
     print(f"[site] published {url}")
