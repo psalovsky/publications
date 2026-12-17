@@ -1,0 +1,38 @@
+{
+  "0": {
+    "path": "docs/assets/social/manifesto.jpg",
+    "alt": "Vibe Science winged atom emblem"
+  },
+  "1": {
+    "path": "docs/assets/social/gravity-lab.jpg",
+    "alt": "Conceptual precision torsion balance experiment"
+  },
+  "2": {
+    "path": "docs/assets/social/vortex-plasma.jpg",
+    "alt": "Conceptual toroidal plasma vortex"
+  },
+  "3": {
+    "path": "docs/assets/social/post-singularity-intelligence.jpg",
+    "alt": "Branching abstract intelligence network"
+  },
+  "4": {
+    "path": "docs/assets/social/tactile-intelligence.jpg",
+    "alt": "Robotic tactile fingertips grasping a cube"
+  },
+  "5": {
+    "path": "docs/assets/social/emergent-time.jpg",
+    "alt": "Ice crystal with symbolic clock rings"
+  },
+  "6": {
+    "path": "docs/assets/social/oracle.jpg",
+    "alt": "Conceptual collaborative research network"
+  },
+  "7": {
+    "path": "docs/assets/social/talaris-space.jpg",
+    "alt": "Conceptual disk spacecraft in Earth orbit"
+  },
+  "8": {
+    "path": "docs/assets/social/ontological-intelligence.jpg",
+    "alt": "Conceptual semantic knowledge graph"
+  }
+}

@@ -1,0 +1,41 @@
+name: Queue Vibe Science posts on X
+on:
+  issues:
+    types: [opened, labeled]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "Existing issue number (use 0 for the introductory post)"
+        required: true
+        type: number
+      dry_run:
+        description: "Preview only; uncheck to enqueue"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  issues: write
+jobs:
+  queue:
+    if: >-
+      github.repository == 'psalovsky/vibe_science' &&
+      ((github.event_name == 'issues' && github.event.action == 'opened' && github.event.issue.user.login == 'psalovsky') ||
+       (github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'share-on-x' && github.actor == 'psalovsky') ||
+       (github.event_name == 'workflow_dispatch' && github.actor == 'psalovsky'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: vibe-x-channel
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Validate and queue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_X_CHANNEL_ID: ${{ vars.BUFFER_X_CHANNEL_ID }}
+          X_AUTOPUBLISH_ENABLED: ${{ vars.X_AUTOPUBLISH_ENABLED }}
+        run: python3 scripts/queue_x.py

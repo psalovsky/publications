@@ -1,0 +1,29 @@
+name: Complete Vibe Science launch queue
+on:
+  push:
+    branches: [main]
+    paths: ['social/x-launch-approved-2026-12-07.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  queue:
+    if: github.repository == 'psalovsky/vibe_science' && github.ref == 'refs/heads/main' && github.actor == 'psalovsky'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: vibe-x-channel
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m py_compile scripts/queue_x.py scripts/buffer_channel.py scripts/buffer_daily.py scripts/finish_x_launch.py
+      - name: Set daily launch schedule and verify queue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_X_CHANNEL_ID: ${{ vars.BUFFER_X_CHANNEL_ID }}
+          X_AUTOPUBLISH_ENABLED: ${{ vars.X_AUTOPUBLISH_ENABLED }}
+        run: python3 scripts/finish_x_launch.py
